@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pauki Tower – Knowledge Stack | FragPauki.de</title>
+<meta name="description" content="Stack the knowledge books, answer quiz questions and build the tallest tower! A FragPauki.de learning game.">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",Verdana,system-ui,sans-serif;
+    background:linear-gradient(180deg,#1b2a6b 0%,#3556b8 34%,#6fb7ff 68%,#bfe9ff 100%);color:#fff;user-select:none}
+  #game{position:fixed;inset:0}
+  canvas{display:block}
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  .panel{background:rgba(16,24,64,.55);border:2px solid rgba(255,255,255,.35);border-radius:16px;
+    padding:8px 14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  #stats{position:absolute;top:14px;left:14px;display:flex;gap:10px;flex-wrap:wrap}
+  .stat{text-align:center;min-width:74px}
+  .stat .label{font-size:11px;letter-spacing:2px;opacity:.85;font-weight:700}
+  .stat .value{font-size:26px;font-weight:900;line-height:1.05;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+  #comboStat{display:none;background:rgba(255,166,0,.75);border-color:#ffe082}
+  #topRight{position:absolute;top:14px;right:14px;display:flex;gap:8px;pointer-events:auto}
+  .iconBtn{width:46px;height:46px;border-radius:14px;border:2px solid rgba(255,255,255,.4);cursor:pointer;
+    background:rgba(16,24,64,.55);color:#fff;font-size:21px;font-weight:900}
+  .iconBtn:hover{background:rgba(53,86,184,.8)}
+  #brand{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-weight:900;letter-spacing:1px;
+    font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.45);opacity:.95}
+  #brand span{color:#ffd54f}
+  #hint{position:absolute;bottom:42px;left:0;right:0;text-align:center;font-size:15px;font-weight:700;
+    text-shadow:0 2px 6px rgba(0,0,0,.5);opacity:.9;transition:opacity .4s}
+  #toast{position:absolute;top:24%;left:0;right:0;text-align:center;font-size:44px;font-weight:900;
+    color:#ffd54f;text-shadow:0 3px 0 #e65100,0 6px 18px rgba(0,0,0,.4);opacity:0;transform:scale(.7);
+    transition:opacity .18s,transform .18s;letter-spacing:1px}
+  #toast.show{opacity:1;transform:scale(1)}
+  /* ---------- Overlays ---------- */
+  .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    background:rgba(10,16,48,.38);padding:16px}
+  .hidden{display:none!important}
+  .card{background:linear-gradient(165deg,#ffffff,#e3f0ff);color:#1b2a6b;border-radius:26px;max-width:520px;width:100%;
+    padding:30px 34px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);border:4px solid #ffd54f;
+    max-height:94vh;overflow-y:auto}
+  .card h1{font-size:42px;font-weight:900;line-height:1.05;color:#283593}
+  .card h1 .gold{color:#f59e0b}
+  .card h2{font-size:32px;font-weight:900;color:#283593}
+  .card p{margin:12px 0;font-size:16.5px;line-height:1.45;color:#37474f}
+  .card .sub{font-size:18px;font-weight:800;color:#3556b8;margin-top:4px}
+  .rules{text-align:left;margin:16px auto 6px;max-width:400px;font-size:15.5px;line-height:1.55;color:#37474f}
+  .rules b{color:#283593}
+  .dot{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:7px;vertical-align:-1px}
+  .bigBtn{display:inline-block;margin-top:18px;background:linear-gradient(180deg,#ffb300,#fb8c00);color:#fff;border:none;
+    font-family:inherit;font-size:24px;font-weight:900;letter-spacing:1px;padding:15px 52px;border-radius:999px;cursor:pointer;
+    box-shadow:0 6px 0 #e65100,0 12px 24px rgba(0,0,0,.3);transition:transform .08s}
+  .bigBtn:hover{transform:scale(1.05)}
+  .bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #e65100}
+  .bestLine{margin-top:14px;font-weight:800;color:#f59e0b;font-size:16px}
+  .foot{margin-top:12px;font-size:13.5px;color:#78909c;font-weight:700}
+  .foot span{color:#f59e0b}
+  /* Quiz */
+  #quizSubject{display:inline-block;padding:5px 18px;border-radius:999px;color:#fff;font-weight:900;
+    letter-spacing:2px;font-size:14px;margin-bottom:10px}
+  #quizQ{font-size:25px;font-weight:900;color:#283593;line-height:1.3;margin:8px 0 20px}
+  .ansBtn{display:block;width:100%;margin:10px 0;padding:16px 18px;font-family:inherit;font-size:19px;font-weight:800;
+    color:#1b2a6b;background:#fff;border:3px solid #90caf9;border-radius:18px;cursor:pointer;text-align:left;
+    transition:transform .08s,background .15s}
+  .ansBtn:hover{transform:scale(1.02);background:#e3f2fd}
+  .ansBtn .letter{display:inline-block;width:34px;height:34px;line-height:34px;text-align:center;border-radius:50%;
+    background:#3556b8;color:#fff;margin-right:12px;font-weight:900}
+  .ansBtn.correct{background:#c8e6c9;border-color:#2e7d32}
+  .ansBtn.wrong{background:#ffcdd2;border-color:#c62828}
+  .ansBtn:disabled{cursor:default;transform:none}
+  #quizMsg{min-height:26px;font-weight:900;font-size:17px;margin-top:8px}
+  #finalStats{display:flex;justify-content:center;gap:26px;margin:16px 0 4px}
+  #finalStats .fs .label{font-size:11px;letter-spacing:2px;color:#78909c;font-weight:800}
+  #finalStats .fs .value{font-size:36px;font-weight:900;color:#283593}
+  @media (max-width:560px){
+    .card{padding:22px 20px}.card h1{font-size:32px}#quizQ{font-size:21px}
+    .stat{min-width:60px;padding:6px 9px}.stat .value{font-size:20px}
+    #toast{font-size:32px}#hint{font-size:13px}
+  }
+</style>
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div id="stats">
+    <div class="panel stat"><div class="label">SCORE</div><div class="value" id="scoreVal">0</div></div>
+    <div class="panel stat"><div class="label">HEIGHT</div><div class="value" id="heightVal">0</div></div>
+    <div class="panel stat"><div class="label">BEST</div><div class="value" id="bestVal">0</div></div>
+    <div class="panel stat" id="comboStat"><div class="label">COMBO</div><div class="value" id="comboVal">x2</div></div>
+  </div>
+  <div id="topRight">
+    <button class="iconBtn" id="muteBtn" title="Sound on/off">🔊</button>
+    <button class="iconBtn" id="pauseBtn" title="Pause (P)">⏸</button>
+  </div>
+  <div id="toast"></div>
+  <div id="hint">Click, tap or press SPACE to drop the book!</div>
+  <div id="brand">📚 PAUKI TOWER · Learn more at <span>FragPauki.de</span></div>
+</div>
+
+<!-- START -->
+<div class="overlay" id="startScreen">
+  <div class="card">
+    <h1>PAUKI <span class="gold">TOWER</span></h1>
+    <div class="sub">📚 Knowledge Stack 📚</div>
+    <p>Stack the knowledge books as high as you can — all the way to the stars!</p>
+    <div class="rules">
+      🎯 <b>Click / tap / SPACE</b> drops the sliding book.<br>
+      ✂️ The overhang gets <b>cut off</b> — aim for the middle!<br>
+      ⭐ A <b>perfect drop</b> earns bonus points, combo &amp; a wider book.<br>
+      ❓ Every <b>5 floors</b>: answer a quiz question to win width back.<br>
+      <span class="dot" style="background:#2f7bff"></span>Math&nbsp;
+      <span class="dot" style="background:#9b5cff"></span>English&nbsp;
+      <span class="dot" style="background:#22b573"></span>Biology
+    </div>
+    <button class="bigBtn" id="playBtn">▶ PLAY</button>
+    <div class="bestLine" id="startBest"></div>
+    <div class="foot">A learning game by <span>FragPauki.de</span> — your AI study buddy</div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="overlay hidden" id="quizScreen">
+  <div class="card">
+    <div id="quizSubject">MATH</div>
+    <div id="quizQ">Question?</div>
+    <button class="ansBtn" id="ansA"><span class="letter">A</span><span id="ansAText"></span></button>
+    <button class="ansBtn" id="ansB"><span class="letter">B</span><span id="ansBText"></span></button>
+    <div id="quizMsg"></div>
+  </div>
+</div>
+
+<!-- PAUSE -->
+<div class="overlay hidden" id="pauseScreen">
+  <div class="card">
+    <h2>⏸ Paused</h2>
+    <p>Take a breath, Pauki is waiting for you.</p>
+    <button class="bigBtn" id="resumeBtn">▶ RESUME</button>
+    <div class="foot">Learn smarter at <span>FragPauki.de</span></div>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div class="overlay hidden" id="overScreen">
+  <div class="card">
+    <h2>🏰 Tower complete!</h2>
+    <p id="overMsg">Great stacking!</p>
+    <div id="finalStats">
+      <div class="fs"><div class="label">SCORE</div><div class="value" id="finalScore">0</div></div>
+      <div class="fs"><div class="label">HEIGHT</div><div class="value" id="finalHeight">0</div></div>
+      <div class="fs"><div class="label">BEST</div><div class="value" id="finalBest">0</div></div>
+    </div>
+    <div class="bestLine" id="newRecord"></div>
+    <button class="bigBtn" id="restartBtn">↻ PLAY AGAIN</button>
+    <div class="foot">Want to get smarter? Visit <span>FragPauki.de</span></div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+(function(){
+"use strict";
+/* ================================================================
+   PAUKI TOWER – Knowledge Stack
+   3D stacking game for CrazyGames / FragPauki.de
+   Design & balancing blueprint: Arena gpt-6.3-astra, verified in code.
+   ================================================================ */
+
+// ---------- CrazyGames SDK v3 (fully guarded, game runs without it) ----------
+var sdkReady = false;
+function sdkCall(fn){
+  try{
+    if(window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game){
+      var f = window.CrazyGames.SDK.game[fn];
+      if(typeof f === "function") f.call(window.CrazyGames.SDK.game);
+    }
+  }catch(e){/* SDK must never break the game */}
+}
+(async function initSDK(){
+  try{
+    if(window.CrazyGames && window.CrazyGames.SDK){
+      await window.CrazyGames.SDK.init();
+      sdkReady = true;
+    }
+  }catch(e){ sdkReady = false; }
+})();
+
+// ---------- Constants / balancing ----------
+var BOOK_H   = 0.65;          // book height
+var START_SIZE = 4;           // starting footprint 4 x 4
+var MAX_SIZE = 4;
+var AMPLITUDE = 5.2;          // slide range +/- around tower centre
+var BASE_SPEED = 2.6, SPEED_PER_FLOOR = 0.105, MAX_SPEED = 7.2;
+var PERFECT_TOL = 0.12, PERFECT_GROW = 0.08;
+var QUIZ_EVERY = 5, QUIZ_GROW = 0.45, QUIZ_POINTS = 50;
+var DROP_TIME = 0.11;         // seconds for the drop animation
+var SUBJECTS = [
+  {key:"math",    name:"MATH",    color:0x2f7bff, dark:0x1a4fa3, css:"#2f7bff", icon:"∑"},
+  {key:"english", name:"ENGLISH", color:0x9b5cff, dark:0x6535b8, css:"#9b5cff", icon:"Aa"},
+  {key:"biology", name:"BIOLOGY", color:0x22b573, dark:0x147a4b, css:"#22b573", icon:"🌿"}
+];
+var QUIZ = {
+  math:[
+    {q:"What is 15% of 80?", a:"12", b:"15", correct:"a"},
+    {q:"Solve: 3x + 6 = 21", a:"x = 7", b:"x = 5", correct:"b"},
+    {q:"What is √144?", a:"12", b:"14", correct:"a"},
+    {q:"What is 2³ × 2²?", a:"16", b:"32", correct:"b"},
+    {q:"What is 7 × 8?", a:"54", b:"56", correct:"b"},
+    {q:"Which fraction is biggest?", a:"1/2", b:"1/3", correct:"a"}
+  ],
+  english:[
+    {q:"Choose the correct sentence.", a:"She likes books.", b:"She like books.", correct:"a"},
+    {q:"What is the past tense of “go”?", a:"Goed", b:"Went", correct:"b"},
+    {q:"Which word is a synonym of “rapid”?", a:"Fast", b:"Quiet", correct:"a"},
+    {q:"Complete: If I ___ you, I would study.", a:"am", b:"were", correct:"b"},
+    {q:"Which is the correct plural of “child”?", a:"Childs", b:"Children", correct:"b"},
+    {q:"Choose the correct word: I have lived here ___ 2020.", a:"since", b:"for", correct:"a"}
+  ],
+  biology:[
+    {q:"Which organ pumps blood through your body?", a:"Heart", b:"Liver", correct:"a"},
+    {q:"Which gas do plants absorb for photosynthesis?", a:"Oxygen", b:"Carbon dioxide", correct:"b"},
+    {q:"What is the basic unit of life?", a:"Cell", b:"Tissue", correct:"a"},
+    {q:"Where is most DNA found in a human cell?", a:"Ribosome", b:"Nucleus", correct:"b"},
+    {q:"Which animals lay eggs and have feathers?", a:"Birds", b:"Bats", correct:"a"},
+    {q:"What do bees collect from flowers to make honey?", a:"Pollen only", b:"Nectar", correct:"b"}
+  ]
+};
+
+// ---------- DOM ----------
+function $(id){ return document.getElementById(id); }
+var el = { score:$("scoreVal"), height:$("heightVal"), best:$("bestVal"),
+  comboStat:$("comboStat"), combo:$("comboVal"), toast:$("toast"), hint:$("hint"),
+  start:$("startScreen"), quiz:$("quizScreen"), pause:$("pauseScreen"), over:$("overScreen") };
+
+// ---------- State ----------
+var STATE = { MENU:0, PLAYING:1, DROPPING:2, QUIZ:3, PAUSED:4, GAMEOVER:5 };
+var state = STATE.MENU, stateBeforePause = STATE.PLAYING;
+var score=0, floor=0, combo=0, best=0, muted=false;
+try{ best = parseInt(localStorage.getItem("paukiTowerBest")||"0",10)||0; }catch(e){}
+try{ muted = localStorage.getItem("paukiTowerMuted")==="1"; }catch(e){}
+var tower = [];            // placed books {group,x,z,w,d,subject}
+var current = null;        // sliding book {group,x,z,w,d,subject,axis,dir,pos}
+var falling = [];          // cut-off pieces {group,vy,vSide,axis,spin,life}
+var particles = [];
+var camTargetY = 2, dropT = 0, dropFromY = 0, quizPools = {}, currentQuiz = null, quizLock = false;
+var elapsed = 0;
+
+// ---------- Audio (WebAudio, no assets) ----------
+var audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  }
+  if(audioCtx && audioCtx.state==="suspended") audioCtx.resume();
+}
+function tone(freq, dur, type, vol, delay, slideTo){
+  if(muted || !audioCtx) return;
+  var t = audioCtx.currentTime + (delay||0);
+  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+  g.gain.setValueAtTime(vol||0.15, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t); o.stop(t+dur+0.02);
+}
+var sfx = {
+  drop:    function(){ tone(160,0.14,"triangle",0.25,0,70); },
+  perfect: function(c){ var base=523+Math.min(c,5)*60;
+             tone(base,0.12,"sine",0.18); tone(base*1.25,0.12,"sine",0.18,0.07);
+             tone(base*1.5,0.2,"sine",0.2,0.14); },
+  cut:     function(){ tone(300,0.16,"sawtooth",0.07,0,120); },
+  correct: function(){ tone(659,0.14,"sine",0.2); tone(880,0.22,"sine",0.2,0.1); },
+  wrong:   function(){ tone(220,0.25,"square",0.08,0,160); },
+  over:    function(){ tone(392,0.25,"triangle",0.2); tone(330,0.25,"triangle",0.2,0.2);
+             tone(262,0.45,"triangle",0.22,0.4); },
+  click:   function(){ tone(700,0.06,"sine",0.12); }
+};
+
+// ---------- Three.js scene ----------
+var container = $("game");
+var renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+container.appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x8fc9ff, 34, 85);
+var camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.1, 200);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x4466aa, 0.95));
+var sun = new THREE.DirectionalLight(0xfff2d9, 1.35);
+sun.position.set(10, 18, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(512,512);
+sun.shadow.camera.left=-9; sun.shadow.camera.right=9;
+sun.shadow.camera.top=12; sun.shadow.camera.bottom=-6;
+sun.shadow.camera.far=50;
+scene.add(sun); scene.add(sun.target);
+
+// Sky dome (vertex-coloured gradient, procedural)
+(function(){
+  var geo = new THREE.SphereGeometry(90, 18, 12);
+  var cols = [], pos = geo.attributes.position;
+  var top = new THREE.Color(0x1b2a6b), mid = new THREE.Color(0x4a7dd6), bot = new THREE.Color(0xcfeeff);
+  for(var i=0;i<pos.count;i++){
+    var y = pos.getY(i)/90, c = y>0 ? mid.clone().lerp(top, Math.min(1,y*1.6))
+                                  : mid.clone().lerp(bot, Math.min(1,-y*1.8));
+    cols.push(c.r,c.g,c.b);
+  }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(cols,3));
+  var dome = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({side:THREE.BackSide, vertexColors:true, fog:false}));
+  dome.name = "skyDome"; scene.add(dome);
+})();
+
+// Stars
+var stars;
+(function(){
+  var n=450, p=new Float32Array(n*3);
+  for(var i=0;i<n;i++){
+    var th=Math.random()*Math.PI*2, ph=Math.acos(2*Math.random()-1), r=70+Math.random()*12;
+    p[i*3]=r*Math.sin(ph)*Math.cos(th); p[i*3+1]=Math.abs(r*Math.cos(ph))*0.9-4; p[i*3+2]=r*Math.sin(ph)*Math.sin(th);
+  }
+  var g=new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(p,3));
+  stars=new THREE.Points(g, new THREE.PointsMaterial({color:0xffffff,size:0.55,transparent:true,opacity:0.9,fog:false}));
+  scene.add(stars);
+})();
+
+// Clouds (flattened sphere clusters)
+var clouds=[];
+(function(){
+  var mat=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.88});
+  for(var i=0;i<16;i++){
+    var cloud=new THREE.Group(), puffs=3+Math.floor(Math.random()*3);
+    for(var j=0;j<puffs;j++){
+      var s=new THREE.Mesh(new THREE.SphereGeometry(0.9+Math.random()*0.9,10,8), mat);
+      s.position.set(j*1.15-puffs*0.55, Math.random()*0.35, Math.random()*0.7-0.35);
+      s.scale.y=0.55; cloud.add(s);
+    }
+    var ang=Math.random()*Math.PI*2, rad=11+Math.random()*13;
+    cloud.position.set(Math.cos(ang)*rad, Math.random()*26-3, Math.sin(ang)*rad);
+    cloud.userData.speed=0.15+Math.random()*0.3;
+    scene.add(cloud); clouds.push(cloud);
+  }
+})();
+
+// Floating island base
+(function(){
+  var island=new THREE.Group();
+  var grass=new THREE.Mesh(new THREE.CylinderGeometry(4.6,3.4,1.1,28),
+    new THREE.MeshLambertMaterial({color:0x43c465}));
+  grass.position.y=-0.55; grass.receiveShadow=true; island.add(grass);
+  var rock=new THREE.Mesh(new THREE.ConeGeometry(3.4,4.6,28),
+    new THREE.MeshLambertMaterial({color:0x8a6a4f}));
+  rock.rotation.x=Math.PI; rock.position.y=-3.35; island.add(rock);
+  var plaza=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.1,0.22,28),
+    new THREE.MeshLambertMaterial({color:0xf2e2b6}));
+  plaza.position.y=0.11; plaza.receiveShadow=true; island.add(plaza);
+  // little trees
+  [[3.4,1.6],[-3.5,2.0],[2.6,-3.2],[-2.8,-3.0]].forEach(function(p){
+    var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.14,0.7,8),
+      new THREE.MeshLambertMaterial({color:0x7a4a21}));
+    trunk.position.set(p[0],0.35,p[1]); trunk.castShadow=true; island.add(trunk);
+    var top=new THREE.Mesh(new THREE.ConeGeometry(0.62,1.5,10),
+      new THREE.MeshLambertMaterial({color:0x1f9d55}));
+    top.position.set(p[0],1.35,p[1]); top.castShadow=true; island.add(top);
+  });
+  scene.add(island);
+})();
+
+// ---------- Book factory (procedural canvas cover) ----------
+var coverTextures={};
+function coverTexture(subject){
+  if(coverTextures[subject.key]) return coverTextures[subject.key];
+  var c=document.createElement("canvas"); c.width=c.height=256;
+  var g=c.getContext("2d");
+  g.fillStyle=subject.css; g.fillRect(0,0,256,256);
+  g.fillStyle="rgba(255,255,255,0.16)"; g.fillRect(0,0,34,256);          // spine light
+  g.fillStyle="rgba(0,0,0,0.18)"; g.fillRect(34,0,5,256);
+  g.strokeStyle="rgba(255,215,79,0.95)"; g.lineWidth=6; g.strokeRect(52,20,184,216);
+  g.fillStyle="#ffd54f"; g.font="900 74px Trebuchet MS, sans-serif";
+  g.textAlign="center"; g.fillText(subject.icon,144,118);
+  g.fillStyle="#ffffff"; g.font="900 33px Trebuchet MS, sans-serif";
+  g.fillText(subject.name,144,178);
+  g.font="700 20px Trebuchet MS, sans-serif"; g.fillStyle="rgba(255,255,255,0.9)";
+  g.fillText("FragPauki.de",144,214);
+  var tex=new THREE.CanvasTexture(c);
+  tex.anisotropy=4;
+  coverTextures[subject.key]=tex; return tex;
+}
+var pageMat=new THREE.MeshLambertMaterial({color:0xfff8e7});
+function makeBook(w,d,subject){
+  var grp=new THREE.Group();
+  var coverMat=new THREE.MeshLambertMaterial({color:subject.color});
+  var topMat=new THREE.MeshLambertMaterial({map:coverTexture(subject)});
+  var darkMat=new THREE.MeshLambertMaterial({color:subject.dark});
+  // box material order: +x,-x,+y,-y,+z,-z
+  var cover=new THREE.Mesh(new THREE.BoxGeometry(w,BOOK_H,d),
+    [coverMat,darkMat,topMat,darkMat,coverMat,coverMat]);
+  cover.castShadow=true; cover.receiveShadow=true; grp.add(cover);
+  // page block peeking out on +x side
+  var pages=new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.05,w*0.94),BOOK_H*0.68,Math.max(0.05,d*0.94)),pageMat);
+  pages.position.x=w*0.045; grp.add(pages);
+  // gold band on the spine (-x)
+  var band=new THREE.Mesh(new THREE.BoxGeometry(0.06,BOOK_H*1.01,Math.max(0.05,d*0.9)),
+    new THREE.MeshLambertMaterial({color:0xffd54f}));
+  band.position.x=-w/2+0.03; grp.add(band);
+  return grp;
+}
+function disposeGroup(grp){
+  grp.traverse(function(o){
+    if(o.geometry) o.geometry.dispose();
+    if(o.material && o.material!==pageMat){
+      (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){ m.dispose(); });
+    }
+  });
+}
+
+// ---------- Pauki mascot (primitives, waving) ----------
+var pauki, paukiArmR, paukiArmL, paukiBody;
+(function buildPauki(){
+  pauki=new THREE.Group();
+  var purple=new THREE.MeshLambertMaterial({color:0x7c4dff});
+  var light=new THREE.MeshLambertMaterial({color:0xb39dff});
+  var white=new THREE.MeshLambertMaterial({color:0xffffff});
+  var dark=new THREE.MeshLambertMaterial({color:0x212121});
+  var orange=new THREE.MeshLambertMaterial({color:0xff9800});
+  // mini cloud he stands on
+  var cloudMat=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:0.95});
+  [[0,0,0,1.15],[0.95,-0.12,0.2,0.8],[-0.95,-0.12,0.15,0.85],[0.2,-0.2,-0.6,0.75]].forEach(function(p){
+    var s=new THREE.Mesh(new THREE.SphereGeometry(p[3],16,12),cloudMat);
+    s.position.set(p[0],p[1],p[2]); s.scale.y=0.5; pauki.add(s);
+  });
+  paukiBody=new THREE.Group(); paukiBody.position.y=0.35; pauki.add(paukiBody);
+  var body=new THREE.Mesh(new THREE.SphereGeometry(0.85,24,18),purple);
+  body.position.y=0.85; body.scale.set(1,1.08,0.92); body.castShadow=true; paukiBody.add(body);
+  var belly=new THREE.Mesh(new THREE.SphereGeometry(0.58,20,14),light);
+  belly.position.set(0,0.68,0.42); belly.scale.set(0.85,1,0.55); paukiBody.add(belly);
+  // eyes
+  [-0.32,0.32].forEach(function(x){
+    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.24,16,12),white);
+    eye.position.set(x,1.18,0.68); paukiBody.add(eye);
+    var pupil=new THREE.Mesh(new THREE.SphereGeometry(0.11,12,10),dark);
+    pupil.position.set(x,1.2,0.88); paukiBody.add(pupil);
+    var glint=new THREE.Mesh(new THREE.SphereGeometry(0.04,8,8),white);
+    glint.position.set(x+0.04,1.27,0.97); paukiBody.add(glint);
+  });
+  // beak
+  var beak=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.42,12),orange);
+  beak.rotation.x=Math.PI/2+0.35; beak.position.set(0,0.9,0.82); paukiBody.add(beak);
+  // ear tufts
+  [-0.45,0.45].forEach(function(x){
+    var tuft=new THREE.Mesh(new THREE.ConeGeometry(0.2,0.55,10),purple);
+    tuft.position.set(x,1.78,0); tuft.rotation.z=x>0?-0.35:0.35; paukiBody.add(tuft);
+  });
+  // graduation cap
+  var cap=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.09,0.95),dark);
+  cap.position.set(0,1.86,0); cap.rotation.y=0.5; paukiBody.add(cap);
+  var capTop=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,0.24,14),dark);
+  capTop.position.set(0,1.74,0); paukiBody.add(capTop);
+  var tassel=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.5,6),
+    new THREE.MeshLambertMaterial({color:0xffd54f}));
+  tassel.position.set(0.42,1.62,0.3); paukiBody.add(tassel);
+  // arms (pivot groups at shoulders)
+  function arm(side){
+    var pivot=new THREE.Group(); pivot.position.set(side*0.78,1.15,0.1);
+    var a=new THREE.Mesh(new THREE.SphereGeometry(0.34,14,10),purple);
+    a.position.set(side*0.3,-0.28,0); a.scale.set(1.25,0.62,0.62); a.castShadow=true; pivot.add(a);
+    paukiBody.add(pivot); return pivot;
+  }
+  paukiArmL=arm(-1); paukiArmR=arm(1);
+  // feet
+  [-0.35,0.35].forEach(function(x){
+    var foot=new THREE.Mesh(new THREE.SphereGeometry(0.24,12,10),orange);
+    foot.position.set(x,0.08,0.35); foot.scale.set(1,0.45,1.35); paukiBody.add(foot);
+  });
+  pauki.position.set(-5.4,1.2,3.4);
+  pauki.rotation.y=0.55;
+  scene.add(pauki);
+})();
+
+// ---------- HUD helpers ----------
+function updateHUD(){
+  el.score.textContent=score; el.height.textContent=floor; el.best.textContent=Math.max(best,score);
+  if(combo>=2){ el.comboStat.style.display="block"; el.combo.textContent="x"+combo; }
+  else el.comboStat.style.display="none";
+}
+var toastTimer=null;
+function toast(text,color){
+  el.toast.textContent=text;
+  el.toast.style.color=color||"#ffd54f";
+  el.toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ el.toast.classList.remove("show"); },950);
+}
+function show(elm){ elm.classList.remove("hidden"); }
+function hide(elm){ elm.classList.add("hidden"); }
+
+// ---------- Game flow ----------
+function topBook(){ return tower[tower.length-1]; }
+function bookY(level){ return 0.22 + BOOK_H/2 + level*BOOK_H; } // level 0 = foundation top area
+
+function clearTower(){
+  tower.forEach(function(b){ scene.remove(b.group); disposeGroup(b.group); });
+  tower=[];
+  if(current){ scene.remove(current.group); disposeGroup(current.group); current=null; }
+  falling.forEach(function(f){ scene.remove(f.group); disposeGroup(f.group); }); falling=[];
+  particles.forEach(function(p){ scene.remove(p.mesh); }); particles=[];
+}
+
+function spawnBook(){
+  var top=topBook();
+  var axis=(floor%2===0)?"x":"z";               // alternate X / Z
+  var subject=SUBJECTS[floor%SUBJECTS.length];
+  var grp=makeBook(top.w, top.d, subject);
+  var y=bookY(tower.length);
+  var startDir=(floor%4<2)?1:-1;
+  current={ group:grp, x:top.x, z:top.z, w:top.w, d:top.d, subject:subject,
+            axis:axis, dir:startDir, pos:-AMPLITUDE*startDir, y:y };
+  if(axis==="x"){ current.x=top.x+current.pos; }
+  else{ current.z=top.z+current.pos; }
+  grp.position.set(current.x,y,current.z);
+  scene.add(grp);
+}
+
+function startGame(){
+  ensureAudio(); sfx.click();
+  clearTower();
+  score=0; floor=0; combo=0; quizPools={};
+  // foundation book
+  var base={ group:makeBook(START_SIZE,START_SIZE,SUBJECTS[0]), x:0, z:0,
+             w:START_SIZE, d:START_SIZE, subject:SUBJECTS[0] };
+  base.group.position.set(0,bookY(0),0);
+  scene.add(base.group); tower.push(base);
+  camTargetY=bookY(0)+1.2;
+  spawnBook();
+  hide(el.start); hide(el.over); hide(el.pause); hide(el.quiz);
+  el.hint.style.opacity="0.9";
+  state=STATE.PLAYING;
+  updateHUD();
+  sdkCall("gameplayStart");
+}
+
+function dropBook(){
+  if(state!==STATE.PLAYING || !current) return;
+  state=STATE.DROPPING; dropT=0; dropFromY=current.y;
+  el.hint.style.opacity="0";
+}
+
+function spawnFallingPiece(x,y,z,w,d,subject,axis,dirSign){
+  var grp=makeBook(Math.max(0.05,w),Math.max(0.05,d),subject);
+  grp.position.set(x,y,z); scene.add(grp);
+  falling.push({ group:grp, vy:0.8, vSide:dirSign*1.5, axis:axis,
+                 spin:(3+Math.random()*3)*(dirSign||1), life:0 });
+  if(falling.length>8){ var old=falling.shift(); scene.remove(old.group); disposeGroup(old.group); }
+}
+
+function burst(x,y,z,colorHex){
+  var mat=new THREE.MeshBasicMaterial({color:colorHex});
+  for(var i=0;i<26;i++){
+    var m=new THREE.Mesh(new THREE.SphereGeometry(0.07+Math.random()*0.06,8,6),mat);
+    m.position.set(x,y,z); scene.add(m);
+    var a=Math.random()*Math.PI*2, r=1.6+Math.random()*2.4;
+    particles.push({ mesh:m, vx:Math.cos(a)*r, vz:Math.sin(a)*r,
+                     vy:2.4+Math.random()*2.6, life:0 });
+  }
+}
+
+function resolvePlacement(){
+  var top=topBook(), axis=current.axis;
+  var sizeKey=(axis==="x")?"w":"d";
+  var delta=current[axis]-top[axis];
+  var offset=Math.abs(delta), size=top[sizeKey];
+  var overlap=size-offset;
+  var y=bookY(tower.length);
+
+  if(overlap<=0){                                   // complete miss -> game over
+    spawnFallingPiece(current.x,y,current.z,current.w,current.d,current.subject,axis,Math.sign(delta)||1);
+    scene.remove(current.group); disposeGroup(current.group); current=null;
+    sfx.cut(); gameOver(); return;
+  }
+
+  var tolerance=Math.min(PERFECT_TOL, size*0.15);
+  var perfect=offset<=tolerance;
+
+  if(perfect){
+    current[axis]=top[axis];
+    current[sizeKey]=Math.min(MAX_SIZE,size+PERFECT_GROW);
+    combo=Math.min(combo+1,5);
+    var pts=10+5*combo; score+=pts;
+    toast(combo>=2?("PERFECT x"+combo+"  +"+pts):("PERFECT! +"+pts));
+    sfx.perfect(combo);
+    burst(current.x,y+0.5,current.z,0xffd54f);
+  }else{
+    var dirSign=Math.sign(delta);
+    var keptCenter=top[axis]+delta/2;
+    var cutCenter=current[axis]+dirSign*overlap/2;
+    var cutW=(axis==="x")?offset:current.w;
+    var cutD=(axis==="z")?offset:current.d;
+    var cutX=(axis==="x")?cutCenter:current.x;
+    var cutZ=(axis==="z")?cutCenter:current.z;
+    spawnFallingPiece(cutX,y,cutZ,cutW,cutD,current.subject,axis,dirSign);
+    current[axis]=keptCenter;
+    current[sizeKey]=overlap;
+    combo=0; score+=10;
+    sfx.drop(); sfx.cut();
+  }
+
+  // rebuild placed book at final size/position
+  scene.remove(current.group); disposeGroup(current.group);
+  var placed={ group:makeBook(current.w,current.d,current.subject),
+               x:current.x, z:current.z, w:current.w, d:current.d, subject:current.subject };
+  placed.group.position.set(placed.x,y,placed.z);
+  scene.add(placed.group); tower.push(placed);
+  current=null;
+  floor++;
+  camTargetY=y+1.2;
+  updateHUD();
+
+  if(floor%QUIZ_EVERY===0){ showQuiz(); }
+  else{ spawnBook(); state=STATE.PLAYING; }
+}
+
+// ---------- Quiz ----------
+function nextQuestion(subjectKey){
+  if(!quizPools[subjectKey] || quizPools[subjectKey].length===0){
+    quizPools[subjectKey]=QUIZ[subjectKey].slice();
+    for(var i=quizPools[subjectKey].length-1;i>0;i--){       // shuffle
+      var j=Math.floor(Math.random()*(i+1));
+      var t=quizPools[subjectKey][i]; quizPools[subjectKey][i]=quizPools[subjectKey][j]; quizPools[subjectKey][j]=t;
+    }
+  }
+  return quizPools[subjectKey].pop();
+}
+function showQuiz(){
+  state=STATE.QUIZ; quizLock=false;
+  var subject=SUBJECTS[((floor/QUIZ_EVERY)-1)%SUBJECTS.length];
+  var q=nextQuestion(subject.key);
+  var flip=Math.random()<0.5;
+  currentQuiz={ subject:subject, q:q,
+    aText: flip?q.b:q.a, bText: flip?q.a:q.b,
+    correctBtn: flip?(q.correct==="a"?"b":"a"):q.correct };
+  var tag=$("quizSubject");
+  tag.textContent=subject.icon+"  "+subject.name+" QUIZ  ·  FLOOR "+floor;
+  tag.style.background=subject.css;
+  $("quizQ").textContent=q.q;
+  $("ansAText").textContent=currentQuiz.aText;
+  $("ansBText").textContent=currentQuiz.bText;
+  $("quizMsg").textContent="Correct = +"+QUIZ_POINTS+" pts & a wider book!";
+  $("quizMsg").style.color="#78909c";
+  ["ansA","ansB"].forEach(function(id){
+    var b=$(id); b.disabled=false; b.classList.remove("correct","wrong");
+  });
+  show(el.quiz);
+}
+function answerQuiz(which){
+  if(state!==STATE.QUIZ || quizLock || !currentQuiz) return;
+  quizLock=true; ensureAudio();
+  var correct=(which===currentQuiz.correctBtn);
+  var btn=$(which==="a"?"ansA":"ansB");
+  btn.classList.add(correct?"correct":"wrong");
+  $(currentQuiz.correctBtn==="a"?"ansA":"ansB").classList.add("correct");
+  ["ansA","ansB"].forEach(function(id){ $(id).disabled=true; });
+  var msg=$("quizMsg");
+  if(correct){
+    score+=QUIZ_POINTS; sfx.correct();
+    msg.textContent="✅ Correct! +"+QUIZ_POINTS+" pts — your book grows wider!";
+    msg.style.color="#2e7d32";
+    // widen the top book on both axes (capped)
+    var top=topBook();
+    top.w=Math.min(MAX_SIZE,top.w+QUIZ_GROW);
+    top.d=Math.min(MAX_SIZE,top.d+QUIZ_GROW);
+    var y=bookY(tower.length-1);
+    scene.remove(top.group); disposeGroup(top.group);
+    top.group=makeBook(top.w,top.d,top.subject);
+    top.group.position.set(top.x,y,top.z); scene.add(top.group);
+    burst(top.x,y+0.6,top.z,0x69f0ae);
+  }else{
+    sfx.wrong();
+    msg.textContent="❌ Not quite — no bonus this time. Keep stacking!";
+    msg.style.color="#c62828";
+  }
+  updateHUD();
+  setTimeout(function(){
+    hide(el.quiz); currentQuiz=null;
+    if(state===STATE.QUIZ){ spawnBook(); state=STATE.PLAYING; }
+  },1250);
+}
+
+// ---------- Game over / pause ----------
+function gameOver(){
+  state=STATE.GAMEOVER;
+  sdkCall("gameplayStop");
+  sfx.over();
+  var isRecord=score>best;
+  if(isRecord){ best=score; try{ localStorage.setItem("paukiTowerBest",String(best)); }catch(e){} }
+  $("finalScore").textContent=score;
+  $("finalHeight").textContent=floor;
+  $("finalBest").textContent=best;
+  $("newRecord").textContent=isRecord&&score>0?"🏆 NEW RECORD!":"";
+  $("overMsg").textContent =
+    floor>=30 ? "Legendary! Pauki is speechless! 🌟" :
+    floor>=20 ? "Amazing tower, knowledge master! 🎓" :
+    floor>=12 ? "Great stacking! The stars are close! ✨" :
+    floor>=6  ? "Nice tower! One more try? 📚" :
+                "Every master started small. Try again! 💪";
+  updateHUD();
+  setTimeout(function(){ if(state===STATE.GAMEOVER) show(el.over); },650);
+}
+function pauseGame(){
+  if(state!==STATE.PLAYING && state!==STATE.DROPPING) return;
+  stateBeforePause=state; state=STATE.PAUSED; show(el.pause);
+  sdkCall("gameplayStop");
+}
+function resumeGame(){
+  if(state!==STATE.PAUSED) return;
+  hide(el.pause); state=stateBeforePause;
+  sdkCall("gameplayStart");
+}
+
+// ---------- Input ----------
+renderer.domElement.addEventListener("pointerdown",function(e){
+  ensureAudio();
+  if(state===STATE.PLAYING) dropBook();
+});
+window.addEventListener("keydown",function(e){
+  if(e.code==="Space" || e.code==="ArrowDown"){
+    e.preventDefault(); ensureAudio();
+    if(state===STATE.PLAYING) dropBook();
+    else if(state===STATE.MENU) startGame();
+    else if(state===STATE.GAMEOVER && !el.over.classList.contains("hidden")) startGame();
+  }
+  if(e.code==="KeyP" || e.code==="Escape"){
+    if(state===STATE.PAUSED) resumeGame(); else pauseGame();
+  }
+  if(state===STATE.QUIZ){
+    if(e.code==="KeyA"||e.code==="Digit1") answerQuiz("a");
+    if(e.code==="KeyB"||e.code==="Digit2") answerQuiz("b");
+  }
+});
+$("playBtn").addEventListener("click",startGame);
+$("restartBtn").addEventListener("click",startGame);
+$("resumeBtn").addEventListener("click",function(){ ensureAudio(); sfx.click(); resumeGame(); });
+$("pauseBtn").addEventListener("click",function(){ ensureAudio();
+  if(state===STATE.PAUSED) resumeGame(); else pauseGame(); });
+$("ansA").addEventListener("click",function(){ answerQuiz("a"); });
+$("ansB").addEventListener("click",function(){ answerQuiz("b"); });
+var muteBtn=$("muteBtn");
+function paintMute(){ muteBtn.textContent=muted?"🔇":"🔊"; }
+paintMute();
+muteBtn.addEventListener("click",function(){
+  muted=!muted; paintMute();
+  try{ localStorage.setItem("paukiTowerMuted",muted?"1":"0"); }catch(e){}
+  if(!muted){ ensureAudio(); sfx.click(); }
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden) pauseGame();
+});
+window.addEventListener("resize",function(){
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// ---------- Demo tower behind the menu ----------
+(function menuScene(){
+  var subjects=[0,1,2,0,1,2,0];
+  for(var i=0;i<subjects.length;i++){
+    var s=START_SIZE-i*0.14;
+    var b={ group:makeBook(s,s,SUBJECTS[subjects[i]]), x:(i%2?0.12:-0.1), z:(i%2?-0.08:0.1),
+            w:s, d:s, subject:SUBJECTS[subjects[i]] };
+    b.group.position.set(b.x,bookY(i),b.z);
+    scene.add(b.group); tower.push(b);
+  }
+  camTargetY=bookY(3)+1.0;
+  $("startBest").textContent=best>0?("🏆 Your best score: "+best):"";
+  updateHUD();
+})();
+
+// ---------- Main loop ----------
+var clock=new THREE.Clock();
+var camY=6;
+function animate(){
+  requestAnimationFrame(animate);
+  var dt=Math.min(clock.getDelta(),0.033);
+  elapsed+=dt;
+
+  // sliding book (constant-speed ping-pong)
+  if(state===STATE.PLAYING && current){
+    var speed=Math.min(MAX_SPEED,BASE_SPEED+floor*SPEED_PER_FLOOR);
+    current.pos+=current.dir*speed*dt;
+    if(current.pos>AMPLITUDE){ current.pos=AMPLITUDE; current.dir=-1; }
+    if(current.pos<-AMPLITUDE){ current.pos=-AMPLITUDE; current.dir=1; }
+    var top=topBook();
+    if(current.axis==="x") current.x=top.x+current.pos;
+    else current.z=top.z+current.pos;
+    current.group.position.set(current.x,current.y+Math.sin(elapsed*3)*0.05,current.z);
+  }
+  // drop animation
+  if(state===STATE.DROPPING && current){
+    dropT+=dt/DROP_TIME;
+    var k=Math.min(1,dropT);
+    var targetY=bookY(tower.length);
+    current.group.position.y=dropFromY+(targetY-dropFromY)*(k*k);
+    if(k>=1) resolvePlacement();
+  }
+  // falling cut pieces
+  for(var i=falling.length-1;i>=0;i--){
+    var f=falling[i]; f.life+=dt; f.vy-=19*dt;
+    f.group.position.y+=f.vy*dt;
+    f.group.position[f.axis]+=f.vSide*dt;
+    if(f.axis==="x") f.group.rotation.z+=f.spin*dt;
+    else f.group.rotation.x+=f.spin*dt;
+    if(f.life>2.2 || f.group.position.y<camY-16){
+      scene.remove(f.group); disposeGroup(f.group); falling.splice(i,1);
+    }
+  }
+  // particles
+  for(var j=particles.length-1;j>=0;j--){
+    var p=particles[j]; p.life+=dt; p.vy-=7*dt;
+    p.mesh.position.x+=p.vx*dt; p.mesh.position.y+=p.vy*dt; p.mesh.position.z+=p.vz*dt;
+    if(p.life>0.9){ scene.remove(p.mesh); p.mesh.geometry.dispose(); particles.splice(j,1); }
+  }
+  // clouds drift + recycle around camera height
+  clouds.forEach(function(c){
+    c.position.x+=c.userData.speed*dt;
+    if(c.position.x>26) c.position.x=-26;
+    if(c.position.y<camY-14) c.position.y=camY+12+Math.random()*8;
+    if(c.position.y>camY+26) c.position.y=camY-10;
+  });
+  stars.position.y=camY-2;
+  var dome=scene.getObjectByName("skyDome");
+  if(dome) dome.position.y=camY;
+
+  // Pauki: bob, wave, follow tower height
+  var paukiTargetY=camTargetY-0.6;
+  pauki.position.y+=(paukiTargetY+Math.sin(elapsed*1.8)*0.22-pauki.position.y)*Math.min(1,dt*2.5);
+  paukiArmR.rotation.z=-2.25+Math.sin(elapsed*6)*0.55;   // waving arm up
+  paukiArmL.rotation.z=0.25+Math.sin(elapsed*1.8)*0.12;
+  paukiBody.rotation.y=Math.sin(elapsed*0.9)*0.14;
+
+  // camera rises smoothly with the tower
+  camY+=(camTargetY-camY)*(1-Math.exp(-4.5*dt));
+  var dist=(camera.aspect<0.8)?16.5:(camera.aspect<1.2?13.5:11.5);
+  var sway=(state===STATE.MENU)?Math.sin(elapsed*0.25)*1.6:0;
+  camera.position.set(dist*0.82+sway,camY+dist*0.72,dist*0.82);
+  camera.lookAt(0,camY+0.4,0);
+  sun.position.set(10,camY+16,6);
+  sun.target.position.set(0,camY,0);
+
+  renderer.render(scene,camera);
+}
+animate();
+
+// Small test/debug hook (also handy for automated screenshots)
+window.PaukiTower={
+  getState:function(){ return { state:state, score:score, floor:floor, combo:combo,
+    offset:(current&&tower.length)?(current[current.axis]-topBook()[current.axis]):null,
+    axis:current?current.axis:null }; },
+  start:startGame, drop:dropBook
+};
+})();
+</script>
+</body>
+</html>
