@@ -1,50 +1,44 @@
-# Pauki Tower – Knowledge Stack
+# 📚 Pauki Tower – Knowledge Stack
 
-A complete, playable 3D stacking/tower game for **CrazyGames**, built as
-FragPauki marketing (branding: FragPauki.de as text only, no external link clicks needed).
+![Screenshot](docs/screenshot.png)
 
-## Files
-- `index.html` — the whole game (inline CSS/JS, no external fonts/images/assets)
-- `three.min.js` — local Three.js copy (no Three.js CDN)
-- `README.md` — this file
+**Genre:** 3D Stacking / Tower · **Engine:** Three.js (lokal, kein CDN) · **Plattform:** CrazyGames HTML5 / Browser · **Branding:** FragPauki.de (nur Text/Maskottchen, keine externen Links)
 
-The only external script is the CrazyGames SDK v3
-(`https://sdk.crazygames.com/crazygames-sdk-v3.js`), loaded defensively:
-`try { await window.CrazyGames.SDK.init() } catch {}` and every
-`gameplayStart` / `gameplayStop` call is guarded, so the game runs fully
-offline/locally (e.g. via `file://`) when the SDK is absent.
+Staple Wissensbücher, treffe Perfect Drops und wachse per Quiz.
 
-## How to play
-- **Click / tap / SPACE** drops the sliding knowledge book.
-- Books slide alternately on the **X and Z axis** above the tower.
-- The **overhang is cut off** and tumbles down — the tower gets narrower.
-- A **perfect drop** (within 0.12 units) gives bonus points, builds a
-  **combo** (up to x5) and the book **grows slightly** (+0.08).
-- Every **5 floors** a **quiz question A/B** appears (Math / English /
-  Biology, grades 5–10): correct = +50 points and the top book grows
-  +0.45 on both axes; wrong = continue without a bonus (no penalty).
-- **Game over** when a book misses the tower completely. Restart button,
-  score / height / best score (localStorage), camera rises with the tower.
-- Pauki the mascot waves from his cloud, clouds drift, stars twinkle,
-  WebAudio sound effects with mute button, start screen with instructions,
-  pause button / `P` / auto-pause on tab switch, responsive touch + mouse.
+## ▶️ Spielen
+`index.html` im Browser öffnen (file:// geht) oder Ordner auf statischem Hosting/Vercel deployen. Kein Build, keine Installation.
 
-Book colours per subject: Math = blue, English = purple, Biology = green.
+## 🎮 Steuerung
+Klick/Tap/Space: Buch fallen lassen. P Pause, Mute Button.
 
-## Balancing (Arena gpt-6.3-astra blueprint, verified in code)
-- Book footprint 4×4, height 0.65, slide amplitude ±5.2
-- Speed: `min(7.2, 2.6 + floor × 0.105)` units/s, constant ping-pong
-- Score: normal +10, perfect +10 + 5×combo, quiz correct +50
-- Quiz bank: 18 A/B questions (6 per subject), shuffled, answer sides randomised
+## ✨ Features
+- X/Z Achsen Wechsel, Überhang fällt
+- Perfect Combo bis ×5, Wachstum
+- Quiz alle 5 Etagen Mathe/Englisch/Bio
+- Kamera steigt, Rekord localStorage
+- Pauki auf Wolke, Sterne, Wolken
+- WebAudio + Mute, Touch+Maus
 
-## CrazyGames notes
-- SDK v3 `init()` on load, `gameplayStart` on play/resume,
-  `gameplayStop` on pause/game over — all try/catch guarded.
-- No external assets; cover art, Pauki, island, clouds and sounds are all
-  procedural (canvas textures, Three.js primitives, WebAudio oscillators).
-- Upload `index.html` + `three.min.js` together (zip) to CrazyGames.
+## 📚 Dokumentation
+- [Gameplay & Balancing](docs/GAMEPLAY.md)
+- [Steuerung](docs/CONTROLS.md)
+- [CrazyGames SDK v3 & Einreichung](docs/CRAZYGAMES.md)
+- [Entwicklung & Architektur](docs/DEVELOPMENT.md)
+- [Changelog](CHANGELOG.md)
 
-## Test
-Opened via `file://` in headless Chromium (Puppeteer, 1280×720):
-Play clicked, several books dropped with timed Space presses (incl. quiz
-at floor 5), screenshot shows the 3D tower, Pauki, HUD — no console errors.
+## 📦 CrazyGames ZIP
+`pauki-tower-crazygames.zip` enthält `index.html` + `three.min.js`.
+SHA256: `ec34fee887d38ff31ab8eddd339c513194efb42171c35913ce8c3ae8a1635cb4`
+
+## 🧩 CrazyGames SDK v3
+`<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>` defensiv: `init()` try/catch, `gameplayStart()` Play/Resume, `gameplayStop()` Pause/Game Over, alle Aufrufe guarded. Ohne SDK läuft lokal alles.
+
+## 🧪 Test
+Headless Chromium/Puppeteer 1280×720, Play + Gameplay simuliert, Screenshot geprüft, keine JS-Fehler.
+
+## 🤖 Entstehung
+Design/Balancing mit Arena API Modell `gpt-6.3-astra`, Ergebnis geprüft/angepasst.
+
+## 📄 Lizenz
+Proprietär © FragPauki / Maximilian Diekmann. Keine Weiterverwendung ohne Erlaubnis.
